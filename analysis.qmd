@@ -2,4 +2,39 @@
 title: "NES"
 author: "Alex Liu"
 format: html
+execute:
+  echo: false
 ---
+
+```{r}
+#| message: false
+library(tidyverse)
+library(tidymodels)
+library(broom)
+library(primer.data)
+```
+
+```{r}
+#| cache: true
+nes_92 <- nes |>
+  filter(year == 1992) |>
+  select(sex, pres_vote) |>
+  drop_na() |>
+  mutate(pres_vote = as.factor(case_when(
+    pres_vote == "Democrat"    ~ "Clinton",
+    pres_vote == "Republican"  ~ "Bush",
+    pres_vote == "Third Party" ~ "Perot")))
+```
+
+Presidential vote choice varies systematically across demographic groups, with sex being one of the most consistent predictors of partisan preference. Using the 1992 American National Election Study, we examine what share of female and male respondents voted for each of the three major presidential candidates — Bill Clinton, George H.W. Bush, and Ross Perot. A key weakness of this model is that it uses sex as the sole predictor, omitting confounders such as income, education, and race that are correlated with both sex and vote choice, likely biasing the estimated effect.
+
+```{r}
+nes_92 |>
+  count(sex, pres_vote) |>
+  group_by(sex) |>
+  mutate(share = n / sum(n)) |>
+  ggplot(aes(x = pres_vote, y = share, fill = sex)) +
+    geom_col(position = "dodge") +
+    scale_y_continuous(labels = scales::percent) +
+    labs(x = "Candidate", y = "Share of Vote")
+```
