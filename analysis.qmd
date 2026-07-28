@@ -26,7 +26,7 @@ nes_92 <- nes |>
     pres_vote == "Third Party" ~ "Perot")))
 ```
 
-Presidential vote choice varies systematically across demographic groups, with sex being one of the most consistent predictors of partisan preference. Using the 1992 American National Election Study, we examine what share of female and male respondents voted for each of the three major presidential candidates — Bill Clinton, George H.W. Bush, and Ross Perot. A key weakness of this model is that it uses sex as the sole predictor, omitting confounders such as income, education, and race that are correlated with both sex and vote choice, likely biasing the estimated effect.
+Presidential vote choice varies systematically across demographic groups, with sex being one of the most consistent predictors of partisan preference. Using the 1992 American National Election Study, we examine what share of female and male respondents voted for each of the three major presidential candidates — Bill Clinton, George H.W. Bush, and Ross Perot. We fit a multinomial logistic regression with pres_vote as the outcome and sex as the sole predictor, using Bush as the reference category so that all coefficients represent log-odds relative to a Bush vote. A key weakness of this model is that it uses sex as the sole predictor, omitting confounders such as income, education, and race that are correlated with both sex and vote choice, likely biasing the estimated effect.
 
 ```{r}
 nes_92 |>
@@ -37,4 +37,45 @@ nes_92 |>
     geom_col(position = "dodge") +
     scale_y_continuous(labels = scales::percent) +
     labs(x = "Candidate", y = "Share of Vote")
+```
+
+```{r}
+#| cache: true
+fit_0 <- multinom_reg(engine = "nnet") |>
+  fit(pres_vote ~ 1, data = nes_92)
+
+fit_1 <- multinom_reg(engine = "nnet") |>
+  fit(pres_vote ~ sex, data = nes_92)
+```
+
+The intercept of 0.34 for Clinton represents the log-odds of a respondent voting for Clinton relative to Bush in the absence of any covariates, meaning that across the full 1992 sample Clinton was about `r round(exp(0.34), 2)` times as likely to receive a vote as Bush.
+
+```{r}
+fit_final <- multinom_reg(engine = "nnet") |>
+  fit(pres_vote ~ sex, data = nes_92)
+```
+
+The `sexMale` estimate of 0.42 for Perot is the log-odds of a male respondent voting for Perot relative to Bush compared to a female respondent, meaning men had about `r round(exp(0.42), 2)` times the odds of choosing Perot over Bush that women did.
+
+```{r}
+fit_nes <- multinom_reg(engine = "nnet") |>
+  fit(pres_vote ~ sex, data = nes_92)
+```
+
+```{r}
+library(gt)
+
+tidy(fit_nes, conf.int = TRUE) |>
+  select(y.level, term, estimate, conf.low, conf.high) |>
+  gt() |>
+  cols_label(
+    y.level   = "Candidate",
+    term      = "Term",
+    estimate  = "Estimate",
+    conf.low  = "2.5%",
+    conf.high = "97.5%"
+  ) |>
+  fmt_number(columns = c(estimate, conf.low, conf.high), decimals = 2) |>
+  tab_header(title = "Multinomial Logistic Regression Coefficients",
+             subtitle = "Outcome: Presidential vote (reference = Bush)")
 ```
